@@ -29,3 +29,4 @@ Thumbs.db
 /content/**/images/
 # Large downloaded videos
 /videos/
+*.part

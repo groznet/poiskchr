@@ -2,6 +2,7 @@
 date = 2020-05-28T00:00:00+03:00
 draft = false
 title = 'Военфельдшер держит на руках спасенную им девочку из деревни Эльхотово, 1942 год. Эльхотово было...'
+slug = "voenfeldsher-derzhit-na-rukakh-spasennuiu-im-devochku-iz-god"
 
 tags = []
 

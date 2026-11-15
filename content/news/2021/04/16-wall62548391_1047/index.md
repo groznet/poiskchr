@@ -2,6 +2,7 @@
 date = 2021-04-16T00:00:00+03:00
 draft = false
 title = '16 апреля 2021 года в городе Южно-Сахалинск дан старт акции Открытие Всероссийской Вахты Памяти...'
+slug = "16-aprelia-2021-goda-v-gorode-iuzhno-sakhalinsk-dan-start"
 
 tags = []
 

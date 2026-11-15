@@ -1,91 +1,113 @@
-"""
-Hugo Front Matter Slug Generator (add_slugs.py)
+#!/usr/bin/env python3
+# Add a slug field to each news post's front matter when one is missing,
+# generating it from the post title (or a fallback identifier if the title
+# is empty), truncating slugs to the configured maximum length, and saving
+# the updated Markdown files.
 
-This script scans 'content/news' for 'index.md' files and injects a clean, 
-URL-friendly 'slug' attribute into the front matter based on the post's title.
-
-Key Features:
-- Safe to re-run: Skips files that already have a 'slug' line defined.
-- Dual-Format Support: Handles both TOML (+++) and YAML (---) front matter.
-- Transliteration: Converts Cyrillic/non-ASCII titles into clean Latin URLs.
-- Boundary Respect: Truncates long titles (max 60 chars) without chopping words.
-- Fallback Safety: Uses year/month folder structure if no title field exists.
-"""
-
+import re
 from pathlib import Path
 from slugify import slugify
 
-# Resolves: scripts/ -> project root -> content/news
-SCRIPT_DIR = Path(__file__).resolve().parent
-ROOT = SCRIPT_DIR.parent / "content" / "news"
-
+ROOT = Path("content/news")
 MAX_SLUG_LENGTH = 60
+SKIP_EXISTING_SLUGS = True  # Set to False to overwrite existing slug fields
 
-count = 0     # Tracks how many new slugs were injected
-fallback = 1  # Incrementing counter for posts lacking a title field
+count = 0
+fallback = 1
 
-# Search recursively for all 'index.md' page bundle files
+
+def clean_slug(raw_slug: str) -> str:
+    """Enforces strict slug safety: only a-z, 0-9, and single hyphens between words."""
+    if not raw_slug:
+        return ""
+
+    # Keep only alphanumeric characters and hyphens (removes dots, colons, quotes, etc.)
+    cleaned = re.sub(r"[^a-z0-9-]+", "", raw_slug.lower())
+
+    # Replace multiple consecutive hyphens with a single hyphen
+    cleaned = re.sub(r"-{2,}", "-", cleaned)
+
+    # Strip any leading or trailing hyphens strictly
+    cleaned = cleaned.strip("-")
+
+    return cleaned
+
+
 for file in sorted(ROOT.rglob("index.md")):
+    # Skip section/archive indexes
+    if file.name == "_index.md":
+        continue
+
     print(f"Checking: {file}")
 
-    # Read all lines from the Markdown file using UTF-8 encoding
     lines = file.read_text(encoding="utf-8").splitlines()
 
-    # Skip files that already have a 'slug:' field in front matter
-    if any(line.strip().startswith("slug:") for line in lines):
+    # Find if slug already exists
+    existing_slug_index = None
+    for i, line in enumerate(lines):
+        stripped = line.strip()
+        if stripped.startswith("slug =") or stripped.startswith("slug="):
+            existing_slug_index = i
+            break
+
+    # Skip if slug exists and configuration is set to skip
+    if existing_slug_index is not None and SKIP_EXISTING_SLUGS:
         continue
 
     title_index = None
     title = ""
 
-    # Parse front matter line-by-line to locate the title field
     for i, line in enumerate(lines):
         stripped = line.strip()
 
-        if stripped.startswith("title:"):
+        if stripped.startswith("title =") or stripped.startswith("title="):
             title_index = i
-            # Extract raw title string after the first colon
-            title = stripped.split(":", 1)[1].strip()
+            # Extract title value after '='
+            title = stripped.split("=", 1)[1].strip()
 
-            # Strip surrounding single or double quotes if present
+            # Remove surrounding quotes if present
             if (title.startswith('"') and title.endswith('"')) or (
                 title.startswith("'") and title.endswith("'")
             ):
                 title = title[1:-1]
 
-            # Unescape encoded quote characters inside the title text
+            # Unescape quotes
             title = title.replace('\\"', '"').replace("\\'", "'")
-            break  # Stop scanning once title line is found
+            break
 
-    # If no title line was found in front matter, skip adding a slug
     if title_index is None:
-        print("  -> no title field found")
+        print("  -> no title field")
         continue
 
-    # Generate slug from the title string
+    # Generate raw slug from title
     if title:
-        slug = slugify(
+        raw_slug = slugify(
             title,
             lowercase=True,
             separator="-",
             max_length=MAX_SLUG_LENGTH,
-            word_boundary=True,  # Ensures truncation doesn't split words
+            word_boundary=True,
         )
-    else:
-        # Fallback slug if title field is empty (e.g., "post-202607-0001")
+        slug = clean_slug(raw_slug)
+
+    # Fallback if title is empty or slugify/cleaning yields an empty string
+    if not title or not slug:
         rel = file.relative_to(ROOT)
         year = rel.parts[0] if len(rel.parts) > 1 else "0000"
         month = rel.parts[1] if len(rel.parts) > 2 else "00"
         slug = f"post-{year}{month}-{fallback:04d}"
         fallback += 1
 
-    # Insert the new 'slug' line right below the 'title:' line
-    lines.insert(title_index + 1, f"slug: '{slug}'")
+    # Update existing line or insert new line
+    new_slug_line = f'slug = "{slug}"'
+    if existing_slug_index is not None:
+        lines[existing_slug_index] = new_slug_line
+    else:
+        lines.insert(title_index + 1, new_slug_line)
 
-    # Overwrite the index.md file with the updated front matter
     file.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
-    print(f"  -> added slug: {slug}")
+    print(f"  -> added/updated slug: {slug}")
     count += 1
 
-print(f"\nDone. Added {count} new slugs.")
+print(f"\nDone. Processed {count} slugs.")

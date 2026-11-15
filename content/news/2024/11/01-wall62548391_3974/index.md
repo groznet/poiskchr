@@ -2,6 +2,7 @@
 date = 2024-11-01T00:00:00+03:00
 draft = false
 title = '31 октября 2024 года в Общественной палате РФ состоялся Круглый стол "Оккупация Крыма...'
+slug = "31-oktiabria-2024-goda-v-obshchestvennoi-palate-rf-kruglyi"
 
 tags = []
 
