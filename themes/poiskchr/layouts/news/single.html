@@ -30,26 +30,18 @@
 
     {{/* 1. Remote Gallery Metadata Handling */}}
     {{ $gData := dict }}
-    {{ if .File }}
-        {{ $galleryJson := printf "%sgallery.json" .File.Dir }}
-        {{ if fileExists $galleryJson }}
-            {{ $gData = unmarshal (readFile $galleryJson) }}
-        {{ end }}
+    {{ with .Resources.GetMatch "media.json" }}
+        {{ $gData = . | transform.Unmarshal }}
     {{ end }}
-    {{ if not $gData }}
-        {{ $galleryResource := .Resources.GetMatch "gallery.json" }}
-        {{ if $galleryResource }}
-            {{ $gData = $galleryResource | transform.Unmarshal }}
-        {{ end }}
-    {{ end }}
+
 
     {{/* 2. Featured Image Resolution (Remote -> Local Bundle -> Params -> CDN Fallback) */}}
     {{ $mainImgSrc := "" }}
 
     {{ $mainImgSrc := "" }}
 
-    {{ if $gData.featured_image }}
-        {{ $mainImgSrc = $gData.featured_image }}
+    {{ if $gData.featured }}
+        {{ $mainImgSrc = $gData.featured }}
     {{ else }}
         {{ $anyImg := index (.Resources.ByType "image") 0 }}
 
@@ -99,12 +91,7 @@
             <h2 class="text-xl font-semibold mb-4">Галерея</h2>
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 {{ range $gData.images }}
-                    {{ $imgUrl := "" }}
-                    {{ if $gData.remote_base_url }}
-                        {{ $imgUrl = printf "%s%s" $gData.remote_base_url . }}
-                    {{ else }}
-                        {{ $imgUrl = printf "%s/%simages/%s" $cdn $dir . }}
-                    {{ end }}
+                    {{ $imgUrl := . }}
                     <figure class="overflow-hidden rounded-md">
                         <a href="{{ $imgUrl }}" target="_self" rel="noopener">
                             <img src="{{ $imgUrl }}" alt="{{ $.Title }}" class="w-full h-auto object-cover">

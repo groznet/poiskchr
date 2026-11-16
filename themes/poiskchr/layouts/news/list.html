@@ -97,14 +97,12 @@
         {{/* Dynamic Image Selection Logic from mytheme */}}
         {{ $imgSrc := "" }}
 
-        {{/* 1. Try Remote gallery.json */}}
-        {{ if .File }}
-            {{ $galleryJson := printf "%sgallery.json" .File.Dir }}
-            {{ if fileExists $galleryJson }}
-                {{ $gData := unmarshal (readFile $galleryJson) }}
-                {{ $imgSrc = $gData.featured_image }}
-            {{ end }}
+        {{/* 1. Try remote media.json */}}
+        {{ with .Resources.GetMatch "media.json" }}
+            {{ $m := . | transform.Unmarshal }}
+            {{ $imgSrc = $m.featured }}
         {{ end }}
+
 
         {{/* 2. Fallback to Local Bundle or Params */}}
         {{ if not $imgSrc }}

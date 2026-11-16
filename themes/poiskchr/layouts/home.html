@@ -45,34 +45,19 @@
 
             {{/* 1. Gallery JSON / Remote metadata resolution */}}
             {{ $gData := dict }}
-            {{ if .File }}
-                {{ $galleryJson := printf "%sgallery.json" .File.Dir }}
-                {{ if fileExists $galleryJson }}
-                    {{ $gData = unmarshal (readFile $galleryJson) }}
-                {{ end }}
+            {{ with .Resources.GetMatch "media.json" }}
+                {{ $gData = . | transform.Unmarshal }}
             {{ end }}
-            {{ if not $gData }}
-                {{ $galleryResource := .Resources.GetMatch "gallery.json" }}
-                {{ if $galleryResource }}
-                    {{ $gData = $galleryResource | transform.Unmarshal }}
-                {{ end }}
-            {{ end }}
+
 
             {{/* 2. Featured Image Fallback Chain */}}
             {{ $featuredSrc := "" }}
 
-            {{ if $gData.featured_image }}
-                {{ $featuredSrc = $gData.featured_image }}
+            {{ if $gData.featured }}
+                {{ $featuredSrc = $gData.featured }}
             {{ else if and $gData.images (gt (len $gData.images) 0) }}
-                {{/* Fallback to first image listed in gallery.json */}}
-                {{ $firstImg := index $gData.images 0 }}
-                {{ if $gData.remote_base_url }}
-                    {{ $featuredSrc = printf "%s%s" $gData.remote_base_url $firstImg }}
-                {{ else if .File }}
-                    {{ $cdn := .Site.Params.cdn }}
-                    {{ $dir := replace .File.Dir "\\" "/" -1 }}
-                    {{ $featuredSrc = printf "%s/%simages/%s" $cdn $dir $firstImg }}
-                {{ end }}
+                {{/* Fallback to first image listed in media.json */}}
+                {{ $featuredSrc = index $gData.images 0 }}
             {{ else }}
                 {{/* Fallback to any local image in page bundle */}}
                 {{ $mainImg := index (.Resources.ByType "image") 0 }}
@@ -209,34 +194,19 @@
 
             {{/* 1. Gallery JSON / Remote metadata resolution */}}
             {{ $gData := dict }}
-            {{ if .File }}
-                {{ $galleryJson := printf "%sgallery.json" .File.Dir }}
-                {{ if fileExists $galleryJson }}
-                    {{ $gData = unmarshal (readFile $galleryJson) }}
-                {{ end }}
+            {{ with .Resources.GetMatch "media.json" }}
+                {{ $gData = . | transform.Unmarshal }}
             {{ end }}
-            {{ if not $gData }}
-                {{ $galleryResource := .Resources.GetMatch "gallery.json" }}
-                {{ if $galleryResource }}
-                    {{ $gData = $galleryResource | transform.Unmarshal }}
-                {{ end }}
-            {{ end }}
+
 
             {{/* 2. Featured Image Fallback Chain */}}
             {{ $featuredSrc := "" }}
 
-            {{ if $gData.featured_image }}
-                {{ $featuredSrc = $gData.featured_image }}
+            {{ if $gData.featured }}
+                {{ $featuredSrc = $gData.featured }}
             {{ else if and $gData.images (gt (len $gData.images) 0) }}
-                {{/* Fallback to first image listed in gallery.json */}}
-                {{ $firstImg := index $gData.images 0 }}
-                {{ if $gData.remote_base_url }}
-                    {{ $featuredSrc = printf "%s%s" $gData.remote_base_url $firstImg }}
-                {{ else if .File }}
-                    {{ $cdn := .Site.Params.cdn }}
-                    {{ $dir := replace .File.Dir "\\" "/" -1 }}
-                    {{ $featuredSrc = printf "%s/%simages/%s" $cdn $dir $firstImg }}
-                {{ end }}
+                {{/* Fallback to first image listed in media.json */}}
+                {{ $featuredSrc = index $gData.images 0 }}
             {{ else }}
                 {{/* Fallback to any local image in page bundle */}}
                 {{ $mainImg := index (.Resources.ByType "image") 0 }}
