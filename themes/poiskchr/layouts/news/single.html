@@ -23,7 +23,7 @@
 
             <span class="flex items-center gap-1">
                 <i class="fas fa-eye text-xs"></i>
-                {{ add 50 (mod (.Date.Unix | int) 150) }} читали
+                {{ partial "views.html" . }} читали
             </span>
         </p>
     </header>

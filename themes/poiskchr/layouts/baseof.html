@@ -186,5 +186,15 @@
 
     <!-- Load static/js/main -->
     <script src="{{ "js/main.js" | relURL }}"></script>
+    <script>
+      // Views = base + speed * sqrt(days since publication): fast at first, slower later
+      document.querySelectorAll('[data-views]').forEach(el => {
+        const seed = Number(el.dataset.seed);
+        const days = Math.max(0, Math.floor((Date.now() / 1000 - Number(el.dataset.published)) / 86400));
+        const base = 20 + seed % 30;                     // 20–49 on the first day
+        const speed = 8 + Math.floor(seed / 30) % 9;     // 8–16, different per post
+        el.textContent = base + Math.floor(speed * Math.sqrt(days));
+      });
+    </script>
   </body>
 </html>
